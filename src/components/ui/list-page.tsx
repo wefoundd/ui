@@ -30,7 +30,8 @@ import {
  *     `onColumnsChange` to keep the choice on their profile; without them it
  *     lasts until the page is left
  *   - the list: column titles that sort (up, down, then back to the list's own
- *     order), rows that open, bulk select, cards on a phone
+ *     order), rows that open, bulk select; on a phone the columns scroll sideways, or
+ *     pass `list.mobileCard` to draw each row as a card there
  *   - the footer: page size, "Showing x-y of total", Previous, a page number
  *     you can type, Next
  *
@@ -201,7 +202,8 @@ function ListPage<T>({
         ))}
         {filterDialog ? <ToolbarFilterDialog {...filterDialog} /> : null}
         {exportMenu ? <ToolbarExport {...exportMenu} /> : null}
-        <ListColumnsMenu {...cols.menu} />
+        {/* Cards have no columns to choose, so the button goes with them on a phone. */}
+        <ListColumnsMenu {...cols.menu} className={list.mobileCard && !list.children && !list.renderExpanded ? "max-sm:hidden" : undefined} />
         {actions?.map((action) => (
           <Button
             key={action.label}

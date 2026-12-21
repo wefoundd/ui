@@ -199,6 +199,14 @@ type DataListProps<T> = {
   /** "rows": one box with lines between rows. "cards": each row is its own box. */
   layout?: "rows" | "cards"
 
+  /**
+   * Opt-in: on a phone (below 640px, where the toolbar goes to icons) draw each row as a card with
+   * this inside, instead of scrolling the columns sideways. The list adds the select circle, the row
+   * menu, the row click and the dimming. Leave it out and a phone gets the columns, as ever. A list
+   * with sub-rows or expandable rows always keeps its columns.
+   */
+  mobileCard?: (row: T) => React.ReactNode
+
   /** Under the list and always in view, usually ListPagination. */
   footer?: React.ReactNode
   empty?: React.ReactNode
@@ -651,7 +659,122 @@ const rowHeight = {
   comfortable: "min-h-13 py-2.5",
 }
 
-function DataList<T>({
+const PHONE = "(max-width: 639px)"
+const subscribePhone = (onChange: () => void) => {
+  const mq = window.matchMedia(PHONE)
+  mq.addEventListener("change", onChange)
+  return () => mq.removeEventListener("change", onChange)
+}
+/** True below 640px. False on the server, so the first paint there is the columns. */
+const usePhone = () => React.useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false)
+
+/** A tap on one of these inside a card is the control's own, not the card's. */
+const CARD_CONTROL = "a, button, input, select, textarea, label, summary, [role=button], [role=checkbox], [role=menuitem]"
+
+/** The rows as cards, for a phone (see `mobileCard`). */
+function DataListCards<T>({
+  rows,
+  getRowId,
+  "aria-label": ariaLabel = "List",
+  selected,
+  onSelectedChange,
+  onRowClick,
+  rowEnd,
+  rowMenu,
+  rowMuted,
+  rowBand,
+  rowVisited,
+  footer,
+  empty = "Nothing to show.",
+  scrollKey,
+  className,
+  mobileCard,
+}: DataListProps<T>) {
+  const box = React.useRef<HTMLUListElement>(null)
+  React.useEffect(() => {
+    box.current?.scrollTo({ top: 0 })
+  }, [scrollKey])
+  const picked = selected ?? []
+  return (
+    <div data-slot="data-list" className={cn("flex h-full min-h-0 flex-col gap-3", className)}>
+      {rows.length === 0 ? (
+        <div className="bg-card text-muted-foreground border-border/40 rounded-lg border p-12 text-center text-[13px]">{empty}</div>
+      ) : (
+        <ul ref={box} aria-label={ariaLabel} className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain">
+          {rows.map((row) => {
+            const id = getRowId(row)
+            const on = picked.includes(id)
+            const items = rowEnd === "menu" ? rowMenu?.(row) : null
+            return (
+              <li
+                key={id}
+                data-row-id={id}
+                data-state={on ? "selected" : undefined}
+                data-visited={rowVisited?.(row) ? "" : undefined}
+                tabIndex={onRowClick ? 0 : undefined}
+                onClick={
+                  onRowClick
+                    ? (e) => {
+                        const target = e.target as Element
+                        // A menu draws outside the card but its clicks still reach here through React.
+                        if (!e.currentTarget.contains(target)) return
+                        const control = target.closest(CARD_CONTROL)
+                        if (!control || !e.currentTarget.contains(control)) onRowClick(row)
+                      }
+                    : undefined
+                }
+                onKeyDown={
+                  onRowClick
+                    ? (e) => {
+                        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                          e.preventDefault()
+                          onRowClick(row)
+                        }
+                      }
+                    : undefined
+                }
+                className={cn(
+                  "bg-card border-border/60 flex shrink-0 items-start gap-3 rounded-lg border p-3 text-[13px] outline-none sf-focus",
+                  "data-[state=selected]:bg-primary/5 data-visited:bg-muted/30",
+                  onRowClick && "cursor-pointer",
+                  rowBand?.(row) && "bg-muted/60 font-semibold",
+                )}
+              >
+                {onSelectedChange ? (
+                  <span className="flex h-5 items-center">
+                    <ListCheckbox
+                      checked={on}
+                      onToggle={() => onSelectedChange(on ? picked.filter((x) => x !== id) : [...picked, id])}
+                      label="Select row"
+                    />
+                  </span>
+                ) : null}
+                <div className={cn("min-w-0 flex-1 wrap-anywhere", rowMuted?.(row) && "opacity-50")}>{mobileCard?.(row)}</div>
+                {items == null || items === false ? null : (
+                  <RowMenu label="Row actions" align="end">
+                    {items}
+                  </RowMenu>
+                )}
+                {rowEnd === "chevron" && onRowClick ? (
+                  <ChevronRightIcon aria-hidden="true" className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {footer}
+    </div>
+  )
+}
+
+function DataList<T>(props: DataListProps<T>) {
+  const phone = usePhone()
+  const cards = phone && !!props.mobileCard && !props.children && !props.renderExpanded
+  return cards ? <DataListCards {...props} /> : <DataListRows {...props} />
+}
+
+function DataListRows<T>({
   rows,
   columns: given,
   getRowId,

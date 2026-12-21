@@ -275,6 +275,7 @@ type Opts = {
   density: NonNullable<DataListProps<Row>["density"]>
   headerStyle: NonNullable<DataListProps<Row>["headerStyle"]>
   layout: NonNullable<DataListProps<Row>["layout"]>
+  phone: "columns" | "cards"
 }
 
 const DEFAULT_OPTS: Opts = {
@@ -288,6 +289,7 @@ const DEFAULT_OPTS: Opts = {
   density: "default",
   headerStyle: "default",
   layout: "rows",
+  phone: "columns",
 }
 
 export function ListBuilder() {
@@ -709,6 +711,15 @@ export function ListBuilder() {
             { value: "cards", label: "Cards" },
           ]}
         />
+        <CustomizeOption
+          label="On a phone"
+          value={opts.phone}
+          onValueChange={(v) => set("phone", v)}
+          options={[
+            { value: "columns", label: "Columns" },
+            { value: "cards", label: "Cards" },
+          ]}
+        />
         <CustomizeSwitch label="Bulk select" checked={opts.select} onCheckedChange={(v) => set("select", v)} />
         <CustomizeSwitch label="Sortable titles" checked={opts.sortable} onCheckedChange={(v) => set("sortable", v)} />
         <CustomizeSwitch label="Expandable rows" checked={opts.expand} onCheckedChange={(v) => set("expand", v)} />
@@ -815,6 +826,22 @@ export function ListBuilder() {
             density={opts.density}
             headerStyle={opts.headerStyle}
             layout={opts.layout}
+            mobileCard={
+              opts.phone === "cards"
+                ? (r) => (
+                    <div className="space-y-1">
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="font-medium">{r.name}</span>
+                        <ListNumber value={r.amount} format="currency" />
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <ListMuted>{r.person}</ListMuted>
+                        <ListBadge tone={statusBadge[r.status].tone}>{statusBadge[r.status].label}</ListBadge>
+                      </div>
+                    </div>
+                  )
+                : undefined
+            }
             scrollKey={`${current}-${size}-${sort?.column}-${sort?.dir}`}
             footer={
               opts.pagination ? (
