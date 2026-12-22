@@ -26,6 +26,7 @@ import {
 
 import { CustomizeMenu, CustomizeOption, CustomizeSwitch } from "@/components/ui/customize-menu"
 import { SimplyFundingReport } from "./report-sample"
+import { FieldsDemo } from "./field-samples"
 import { SimpleCheckboxDemo, SplashCheckboxDemo } from "./checkbox-samples"
 import { ListBuilder } from "./list-builder"
 import { UploadDialogDemo } from "./upload-sample"
@@ -378,6 +379,11 @@ export const catalog: CatalogEntry[] = [
     examples: [
       { name: "Build a list: turn columns and parts on and off", render: () => <ListBuilder />, minHeight: 980 },
     ],
+  },
+  {
+    id: "fields",
+    name: "Fields",
+    examples: [{ name: "Select and Textarea beside an Input, with a grouped list, a long label and disabled fields", render: () => <FieldsDemo />, minHeight: 520 }],
   },
   {
     id: "checkbox",

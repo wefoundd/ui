@@ -73,6 +73,8 @@ The library is the only place shadcn lives. Apps never run `shadcn init` or `sha
 | Button | Variants: default, outline, secondary, ghost, destructive, link |
 | Focus (every control) | One focus style, the class `sf-focus` from components.css: a soft glow in the text color, no border change and no thick ring. Every library control carries it; put it on any control an app builds itself (never a Tailwind `focus-visible:ring-*` or outline). `sf-focus-within` lights a wrapper when a field inside it has focus. |
 | Input | Text input |
+| Textarea | A multi-line text field that looks like Input, for forms and dialogs. In a list row use ListTextarea or `notesColumn`. |
+| Select | One choice from a short list, for forms and dialogs; on a Toolbar use `ToolbarFilter`. Pass `items` (value and label) to `Select` so the closed field shows the label. `size` is `sm`, `default` or `lg`, the heights of Button. |
 | Table | Table primitives: header, body, row, head, cell, footer, caption |
 | ListTextarea | Notes field in a row, as on the Sales Deals table: 64px tall, full column width, no scroll bar inside the box, drag the corner to make it taller, saved when you leave it, locked while `saving`, 4,000 characters max. Column needs `interactive: true`. Use `notesColumn` instead of building the column by hand. |
 | notesColumn() | The notes column of a list: a ListTextarea in every row, 200px wide by default whatever the notes say (the person can drag it wider), no scroll bar inside the box. Give it `value(row)` (null for a row with no box), `onValueChange(row, text)`, and optionally `saving(row)`, `label(row)`, `fieldClassName(row)`. A column can also take `size` (px) directly: a set width for a column whose cell is a field, not text. |
